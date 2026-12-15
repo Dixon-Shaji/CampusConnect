@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Campus Management System</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">SC</span>
+        <div>
+          <h1>Smart Campus</h1>
+          <p class="brand-sub">Centralized Requests &amp; Campus Updates</p>
+        </div>
+      </div>
+
+      <div id="user-controls" class="user-controls hidden">
+        <span id="user-badge" class="role-pill"></span>
+        <span id="user-name" class="user-name"></span>
+        <button id="refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+        <button id="logout-btn" class="btn btn-outline btn-sm" type="button">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="toast-banner" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Authentication View -->
+    <section id="auth-view" class="auth-layout">
+      <div class="card auth-info">
+        <span class="eyebrow">Campus Portal</span>
+        <h2>One place for maintenance, student services, lost &amp; found, and campus events.</h2>
+        <p class="muted">
+          Students can submit issues with optional photos and track live progress from
+          <strong>Pending</strong> to <strong>Resolved</strong>. Administrators review, update,
+          and publish campus announcements from a unified dashboard.
+        </p>
+
+        <div class="demo-box">
+          <h3>Quick Demo Accounts (Synthetic Data)</h3>
+          <p class="muted small">Click a button below to autofill login credentials:</p>
+          <div class="demo-actions">
+            <button id="fill-student-btn" class="btn btn-secondary btn-sm" type="button">
+              Fill Student Demo
+            </button>
+            <button id="fill-admin-btn" class="btn btn-secondary btn-sm" type="button">
+              Fill Admin Demo
+            </button>
+          </div>
+          <ul class="demo-list small">
+            <li><strong>Student:</strong> <code>student@campus.edu</code> / <code>Student@123</code></li>
+            <li><strong>Admin:</strong> <code>admin@campus.edu</code> / <code>Admin@123</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card auth-card">
+        <div class="tabs" role="tablist">
+          <button id="tab-login" class="tab-btn active" type="button" data-tab="login">Sign In</button>
+          <button id="tab-register" class="tab-btn" type="button" data-tab="register">Student Sign Up</button>
+        </div>
+
+        <form id="login-form" class="form-stack" novalidate>
+          <div class="field">
+            <label for="login-email">Campus Email</label>
+            <input id="login-email" type="email" placeholder="student@campus.edu" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" placeholder="Enter password" required />
+          </div>
+          <p id="login-error" class="form-error hidden"></p>
+          <button class="btn btn-primary" type="submit">Sign In</button>
+        </form>
+
+        <form id="register-form" class="form-stack hidden" novalidate>
+          <div class="field">
+            <label for="reg-name">Full Name</label>
+            <input id="reg-name" type="text" placeholder="e.g. Rohan Verma" required minlength="2" />
+          </div>
+          <div class="field">
+            <label for="reg-email">Campus Email</label>
+            <input id="reg-email" type="email" placeholder="rohan@campus.edu" required />
+          </div>
+          <div class="field">
+            <label for="reg-department">Department / Branch</label>
+            <input id="reg-department" type="text" placeholder="e.g. Computer Science" value="Computer Science" required />
+          </div>
+          <div class="field">
+            <label for="reg-password">Password (min 6 characters)</label>
+            <input id="reg-password" type="password" placeholder="Create password" required minlength="6" />
+          </div>
+          <p id="register-error" class="form-error hidden"></p>
+          <button class="btn btn-primary" type="submit">Create Student Account</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Authenticated Dashboard View -->
+    <section id="dashboard-view" class="hidden">
+      <!-- Summary Metrics -->
+      <div class="stats-grid" aria-label="Request summary">
+        <div class="stat-card">
+          <span class="stat-label">Total Requests</span>
+          <strong id="stat-total" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card stat-pending">
+          <span class="stat-label">Pending</span>
+          <strong id="stat-pending" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card stat-progress">
+          <span class="stat-label">In Progress</span>
+          <strong id="stat-progress" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card stat-resolved">
+          <span class="stat-label">Resolved</span>
+          <strong id="stat-resolved" class="stat-value">0</strong>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <!-- Left Column: Role Action Form + Announcements -->
+        <aside class="sidebar-stack">
+          <!-- Student Request Submission Card -->
+          <div id="student-create-card" class="card hidden">
+            <h2>Submit Campus Request</h2>
+            <p class="muted small">Report maintenance, lost &amp; found, IT, or student service issues.</p>
+            <form id="create-request-form" class="form-stack" novalidate>
+              <div class="field">
+                <label for="req-category">Category</label>
+                <select id="req-category" required>
+                  <option value="Maintenance">Maintenance</option>
+                  <option value="Student Services">Student Services</option>
+                  <option value="Lost &amp; Found">Lost &amp; Found</option>
+                  <option value="IT &amp; Wi-Fi">IT &amp; Wi-Fi</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="req-title">Title</label>
+                <input id="req-title" type="text" placeholder="Short summary of the issue" required minlength="4" maxlength="140" />
+              </div>
+              <div class="field">
+                <label for="req-location">Location</label>
+                <input id="req-location" type="text" placeholder="e.g. Block B, Lab 302" required minlength="2" maxlength="120" />
+              </div>
+              <div class="field">
+                <label for="req-description">Description</label>
+                <textarea id="req-description" rows="4" placeholder="Describe the issue clearly..." required minlength="10" maxlength="2000"></textarea>
+              </div>
+              <div class="field">
+                <label for="req-image">Optional Image (PNG/JPG/WebP, max 5 MB)</label>
+                <input id="req-image" type="file" accept="image/png,image/jpeg,image/webp" />
+                <div id="image-preview-wrap" class="image-preview-wrap hidden">
+                  <img id="image-preview" alt="Selected upload preview" />
+                  <button id="clear-image-btn" class="btn btn-outline btn-xs" type="button">Remove Image</button>
+                </div>
+              </div>
+              <p id="create-request-error" class="form-error hidden"></p>
+              <button class="btn btn-primary" type="submit">Submit Request</button>
+            </form>
+          </div>
+
+          <!-- Admin Announcement Publisher Card -->
+          <div id="admin-announcement-card" class="card hidden">
+            <h2>Publish Announcement / Event</h2>
+            <p class="muted small">Visible immediately to all students and staff.</p>
+            <form id="create-announcement-form" class="form-stack" novalidate>
+              <div class="field">
+                <label for="ann-kind">Type</label>
+                <select id="ann-kind">
+                  <option value="Announcement">Announcement</option>
+                  <option value="Event">Event</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ann-title">Title</label>
+                <input id="ann-title" type="text" placeholder="e.g. Hackathon Registration Open" required minlength="4" maxlength="150" />
+              </div>
+              <div class="field">
+                <label for="ann-date">Event / Effective Date (optional)</label>
+                <input id="ann-date" type="date" />
+              </div>
+              <div class="field">
+                <label for="ann-content">Details</label>
+                <textarea id="ann-content" rows="3" placeholder="Share time, venue, or instructions..." required minlength="8" maxlength="2500"></textarea>
+              </div>
+              <p id="create-ann-error" class="form-error hidden"></p>
+              <button class="btn btn-primary" type="submit">Publish Notice</button>
+            </form>
+          </div>
+
+          <!-- Campus Announcements Feed -->
+          <div class="card">
+            <div class="section-head">
+              <h2>Campus Announcements &amp; Events</h2>
+            </div>
+            <div id="announcements-list" class="announcements-list"></div>
+          </div>
+        </aside>
+
+        <!-- Right Column: Requests List / Management -->
+        <div class="card requests-panel">
+          <div class="section-head wrap">
+            <div>
+              <h2 id="requests-heading">My Requests</h2>
+              <p id="requests-subheading" class="muted small">Track live resolution status</p>
+            </div>
+            <div class="filters-bar">
+              <input id="filter-search" type="search" placeholder="Search title or location..." aria-label="Search requests" />
+              <select id="filter-status" aria-label="Filter by status">
+                <option value="All">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+              <select id="filter-category" aria-label="Filter by category">
+                <option value="All">All Categories</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Student Services">Student Services</option>
+                <option value="Lost &amp; Found">Lost &amp; Found</option>
+                <option value="IT &amp; Wi-Fi">IT &amp; Wi-Fi</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="requests-list" class="requests-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Image Lightbox Modal -->
+  <div id="image-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Attached image preview">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <button id="close-modal-btn" class="btn btn-secondary btn-sm modal-close" type="button">Close</button>
+      <img id="modal-img" alt="Complaint attachment" />
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
